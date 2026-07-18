@@ -38,8 +38,28 @@ export function ItemView({ item }: { item: ThreadItem }) {
         </div>
       );
     default:
-      return null;
+      return <UnknownCard item={item} />;
   }
+}
+
+// `codex exec --experimental-json` can emit item types beyond the SDK union
+// (e.g. multi-agent `collab_tool_call`). Render them generically instead of
+// dropping them so their presence/status is still visible.
+function UnknownCard({ item }: { item: { id: string; type: string; status?: string } }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="row">
+      <div className="card">
+        <button className="cardhead" onClick={() => setOpen(!open)}>
+          <span className={`badge ${item.status ? statusClass(item.status) : ""}`}>
+            {item.status ?? "item"}
+          </span>
+          <code className="cmd">{item.type}</code>
+        </button>
+        {open && <pre className="output">{JSON.stringify(item, null, 2)}</pre>}
+      </div>
+    </div>
+  );
 }
 
 function Reasoning({ text }: { text: string }) {
@@ -125,7 +145,8 @@ function ToolCard({ item }: { item: McpToolCallItem }) {
         </button>
         {open && (
           <pre className="output">
-            {JSON.stringify(item.arguments, null, 2)}
+            {`args: ${JSON.stringify(item.arguments, null, 2)}`}
+            {item.result ? `\n\nresult: ${JSON.stringify(item.result, null, 2)}` : ""}
             {item.error ? `\n\nerror: ${item.error.message}` : ""}
           </pre>
         )}

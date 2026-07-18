@@ -16,9 +16,16 @@ export function App() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // The SDK spawns a fresh process per turn, so item ids restart at item_0
+  // each turn. Scope renderer keys by a per-turn generation to keep them unique.
+  const turnGen = useRef(0);
 
   useEffect(() => {
     window.codexApi.info().then(setInfo);
+
+    window.codexApi.onTurnStarted(() => {
+      turnGen.current += 1;
+    });
 
     window.codexApi.onEvent((ev: ThreadEvent) => {
       if (
@@ -56,13 +63,14 @@ export function App() {
   }, [entries]);
 
   function upsertItem(item: ThreadItem) {
+    const key = `t${turnGen.current}-item-${item.id}`;
     setEntries((prev) => {
-      const idx = prev.findIndex((e) => e.kind === "item" && e.item.id === item.id);
+      const idx = prev.findIndex((e) => e.key === key);
       if (idx === -1) {
-        return [...prev, { key: `item-${item.id}`, kind: "item", item }];
+        return [...prev, { key, kind: "item", item }];
       }
       const next = prev.slice();
-      next[idx] = { key: `item-${item.id}`, kind: "item", item };
+      next[idx] = { key, kind: "item", item };
       return next;
     });
   }

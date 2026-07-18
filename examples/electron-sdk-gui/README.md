@@ -52,6 +52,11 @@ to see the full rich UI with sample events:
 CODEX_BIN="$PWD/mock-codex.mjs" npm start
 ```
 
+The SDK invokes `CODEX_BIN` directly via `child_process.spawn`, which relies on
+the POSIX shebang + executable bit. On Windows, point `CODEX_BIN` at Node and
+pass the mock as an argument instead (e.g. via a small `.cmd`/`.ps1` wrapper, or
+`node mock-codex.mjs`).
+
 ### Against real Codex
 
 Provide a real `codex` binary and credentials:
@@ -68,9 +73,13 @@ npm start
 | ---------------- | -------------------------- | --------------------------------------------------- |
 | `CODEX_BIN`      | resolved from `@openai/codex` | Path to the `codex` binary (or the mock).        |
 | `CODEX_CWD`      | current directory          | Working directory for the thread.                   |
-| `CODEX_SANDBOX`  | `read-only`                | `read-only` \| `workspace-write` \| `danger-full-access` |
-| `CODEX_APPROVAL` | `never`                    | `never` \| `on-request` \| `on-failure` \| `untrusted` |
+| `CODEX_GUI_SANDBOX`  | `read-only`            | `read-only` \| `workspace-write` \| `danger-full-access` |
+| `CODEX_GUI_APPROVAL` | `never`                | `never` \| `on-request` \| `on-failure` \| `untrusted` |
 | `OPENAI_API_KEY` / `CODEX_API_KEY` | —        | API key passed to the SDK.                          |
+
+> Note: this example intentionally does **not** read `CODEX_SANDBOX` — under
+> Codex's own sandbox that variable is a marker (e.g. `seatbelt`), not a valid
+> SDK sandbox mode.
 
 ## Notes
 
